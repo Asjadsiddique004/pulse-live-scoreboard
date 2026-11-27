@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScoreBit — Real-Time Sports Scoreboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <div class="brand">
+      <span class="live-dot"></span>
+      <div>
+        <h1>Score<span class="accent">Bit</span></h1>
+        <p class="subtitle">Scorebit.com — Real-Time Multi-Sport Scoreboard &amp; Fantasy Hub</p>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Real-time data mode switch: Live API vs Live Sim -->
+      <button id="modeToggleBtn" class="btn btn-outline" title="Switch between ESPN Live API and Real-Time Sim">
+        Mode: <strong id="modeLabel">Live Sim</strong>
+      </button>
+
+      <!-- Google Sports & ESPN Live External Links -->
+      <a href="https://www.google.com/search?q=live+sports+scores+today" target="_blank" rel="noopener noreferrer" class="btn btn-google" id="googleSportsNav">
+        Google Sports &#8599;
+      </a>
+      <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer" class="btn btn-gold" id="livePortalNav">
+        ESPN Live &#8599;
+      </a>
+
+      <!-- Dream11-Style Account / Sign In Button -->
+      <button id="authOpenBtn" class="btn btn-primary">Sign In / Join</button>
+    </div>
+  </header>
+
+  <!-- Live Breaking Commentary Ticker -->
+  <div class="ticker-bar">
+    <span class="ticker-badge">LIVE UPDATES</span>
+    <div id="liveTicker" class="ticker-text">Connecting to real-time sports feed...</div>
+    <span id="lastUpdated" class="ticker-time">--:--:--</span>
+  </div>
+
+  <!-- Sport Filter Tabs & Search -->
+  <section class="controls container">
+    <div class="sport-tabs" id="sportTabs">
+      <button class="tab active" data-sport="all">All Sports</button>
+      <button class="tab" data-sport="cricket">Cricket</button>
+      <button class="tab" data-sport="football">Football</button>
+      <button class="tab" data-sport="basketball">Basketball</button>
+      <button class="tab" data-sport="tennis">Tennis</button>
+    </div>
+    <div class="search-wrap">
+      <input type="search" id="searchInput" placeholder="Search team or league..." aria-label="Search matches" />
+      <button id="pauseBtn" class="btn btn-outline">Pause Feed</button>
+    </div>
+  </section>
+
+  <!-- Main Content Grid: Scoreboard + Account Data Store Sidebar -->
+  <main class="container main-grid">
+    <!-- Left Column: Real-Time Match Cards -->
+    <section class="scoreboard-section">
+      <div class="section-head">
+        <h2>Live &amp; Featured Matches</h2>
+        <span id="matchCount" class="muted">0 matches</span>
+      </div>
+      <div id="matchesGrid" class="matches-grid"></div>
+    </section>
+
+    <!-- Right Column: Dream11-Style Account, Predictions & Secure Data Store -->
+    <aside class="sidebar">
+      <!-- User Account Card -->
+      <div class="card account-card">
+        <div class="card-head">
+          <h3>My Fantasy Account</h3>
+          <span id="securityBadge" class="badge-secure">SHA-256 Secured</span>
+        </div>
+
+        <div id="loggedOutView">
+          <p class="muted">
+            Sign in like Dream11 to save favorite matches, make live winner picks, and persist your data securely.
+          </p>
+          <button id="sidebarSignInBtn" class="btn btn-primary full-width">Sign In / Create Account</button>
+        </div>
+
+        <div id="loggedInView" class="hidden">
+          <div class="user-profile">
+            <div class="avatar" id="userAvatar">U</div>
+            <div>
+              <strong id="userName">Player</strong>
+              <div class="muted small" id="userEmail">user@example.com</div>
+            </div>
+            <div class="wallet-pill">
+              <span id="userPoints">1000</span> pts
+            </div>
+          </div>
+          <div class="account-stats">
+            <div><span class="muted small">Saved Matches</span><strong id="favCount">0</strong></div>
+            <div><span class="muted small">Active Picks</span><strong id="pickCount">0</strong></div>
+            <div><span class="muted small">Storage</span><strong id="storageMode">Local</strong></div>
+          </div>
+          <button id="logoutBtn" class="btn btn-outline full-width">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- Saved Watchlist & Fantasy Picks -->
+      <div class="card">
+        <div class="card-head">
+          <h3>My Picks &amp; Watchlist</h3>
+          <a href="https://www.google.com/search?q=live+sports+scores+today" target="_blank" rel="noopener noreferrer" class="small-link">Google Live &#8599;</a>
+        </div>
+        <ul id="picksList" class="picks-list">
+          <li class="muted small">No picks or starred matches yet. Click a team or star a match!</li>
+        </ul>
+      </div>
+
+      <!-- Live Commentary Log -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Ball-by-Ball / Live Feed</h3>
+          <span class="live-pill">STREAM</span>
+        </div>
+        <ul id="commentaryList" class="commentary-list"></ul>
+      </div>
+
+      <!-- Data Store Inspector for Teacher Verification -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Data Store Inspector</h3>
+          <button id="toggleInspectorBtn" class="btn btn-sm">Show JSON</button>
+        </div>
+        <p class="muted small">Verifies encrypted password hashes &amp; saved user state.</p>
+        <pre id="storeInspector" class="inspector hidden"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Dream11-Style Sign In / Register Modal -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Dream11-Style Player Sign In</h3>
+        <button id="closeModalBtn" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login">Sign In</button>
+        <button class="auth-tab" data-auth="register">Register</button>
+      </div>
+
+      <form id="authForm">
+        <div id="nameField" class="form-group hidden">
+          <label for="inputName">Full Name</label>
+          <input type="text" id="inputName" placeholder="e.g. Aarav Sharma" />
+        </div>
+        <div class="form-group">
+          <label for="inputEmail">Email or Mobile</label>
+          <input type="text" id="inputEmail" required placeholder="player@scorebit.com" />
+        </div>
+        <div class="form-group">
+          <label for="inputPassword">Password</label>
+          <input type="password" id="inputPassword" required minlength="4" placeholder="Min 4 characters" />
+        </div>
+        <p id="authError" class="error-msg hidden"></p>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary full-width">Sign In Securely</button>
+      </form>
+
+      <div class="modal-footer">
+        <button id="googleSignInBtn" type="button" class="btn btn-google full-width">
+          G &nbsp; Continue with Google (Firebase)
+        </button>
+        <button id="demoUserBtn" type="button" class="btn btn-outline full-width">
+          Quick Demo Sign In (Teacher Preview)
+        </button>
+        <p class="muted small center">
+          Security: Passwords use Web Crypto SHA-256 + salt; Google Auth syncs to Firebase Cloud when configured.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>
+      ScoreBit &bull; Scorebit.com &bull; Real-Time Sports Scoreboard Project &bull;
+      <a href="https://www.google.com/search?q=live+sports+scores+today" target="_blank" rel="noopener noreferrer">Google Sports &#8599;</a> &bull;
+      <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN Live &#8599;</a>
+    </p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
